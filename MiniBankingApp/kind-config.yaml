@@ -1,0 +1,10 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraPortMappings:
+        # containerPort: port inside the kind Docker container (where NGINX listens)
+        # hostPort: port on your actual laptop
+      - containerPort: 80
+        hostPort: 80
+        protocol: TCP

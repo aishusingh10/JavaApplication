@@ -1,0 +1,70 @@
+# Deploys our banking API. Notice how DB_HOST points to the MySQL 
+# service DNS name — this is how pods talk to each other inside Kubernetes.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: banking-api
+  namespace: banking
+spec:
+  # replicas: 2 — run two API pods for basic high availability
+  # If one pod crashes, the other keeps serving traffic
+  replicas: 2
+  selector:
+    matchLabels:
+      app: banking-api
+  template:
+    metadata:
+      labels:
+        app: banking-api
+    spec:
+      containers:
+        - name: banking-api
+          # The image we built with: docker build -t banking-api:1.0.0 .
+          image: banking-api:1.0.0
+          # IfNotPresent — use the local image, don't try to pull from Docker Hub
+          # This is required when using kind with locally built images
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            # This is the DNS name of our mysql-service inside the cluster
+            # Format: <service-name>.<namespace>.svc.cluster.local
+            - name: DB_HOST
+              value: mysql-service.banking.svc.cluster.local
+            - name: DB_PORT
+              value: "3306"
+            - name: DB_NAME
+              value: BANK
+            - name: DB_USER
+              value: root
+            # Read password from Secret — never hardcode it here
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: DB_PASSWORD
+          # livenessProbe — if this fails, K8s RESTARTS the pod
+          # Calls GET /health — our app returns {"status":"UP"}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          # readinessProbe — if this fails, K8s stops sending traffic to this pod
+          # but does NOT restart it. Used during startup to avoid sending requests
+          # before the app has fully connected to MySQL
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          # Resource limits — prevents one pod from consuming all cluster resources
+          resources:
+            requests:
+              memory: "256Mi"   # guaranteed minimum
+              cpu: "250m"       # 250 millicores = 0.25 CPU cores
+            limits:
+              memory: "512Mi"   # hard maximum
+              cpu: "500m"       # 0.5 CPU cores maximum

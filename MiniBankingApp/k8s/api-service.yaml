@@ -1,0 +1,16 @@
+# Exposes the API pods inside the cluster. 
+# The Ingress will route external traffic to this service.
+apiVersion: v1
+kind: Service
+metadata:
+  name: banking-service
+  namespace: banking
+spec:
+  # ClusterIP — only reachable inside the cluster
+  # External access is handled by the Ingress below
+  type: ClusterIP
+  selector:
+    app: banking-api    # routes to pods with this label
+  ports:
+    - port: 8080
+      targetPort: 8080

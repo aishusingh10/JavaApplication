@@ -1,0 +1,60 @@
+# A Deployment tells Kubernetes how to run a container.
+# It describes the image, environment variables, storage mounts, and health checks.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+  namespace: banking
+spec:
+  # replicas: 1 — run exactly one MySQL pod
+  # (MySQL doesn't support multi-master without extra setup)
+  replicas: 1
+  # selector tells K8s which pods belong to this Deployment
+  selector:
+    matchLabels:
+      app: mysql
+  template:
+    metadata:
+      labels:
+        app: mysql    # must match selector above
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          ports:
+            - containerPort: 3306
+          env:
+            # Read MYSQL_ROOT_PASSWORD from our Secret
+            # This is how K8s injects secrets as environment variables
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret          # the Secret name
+                  key: MYSQL_ROOT_PASSWORD    # the key inside the Secret
+            # Create this database on first startup
+            - name: MYSQL_DATABASE
+              value: BANK
+          volumeMounts:
+            # Mount persistent storage at MySQL's data directory
+            # MySQL stores all data here — survives pod restarts
+            - name: mysql-storage
+              mountPath: /var/lib/mysql
+            # Mount our init.sql so MySQL runs it on first startup
+            - name: init-sql
+              mountPath: /docker-entrypoint-initdb.d
+          # readinessProbe — K8s waits until this passes before
+          # sending traffic to this pod
+          readinessProbe:
+            exec:
+              command: ["mysqladmin", "ping", "-h", "localhost", "-psecret"]
+            initialDelaySeconds: 20   # wait 20s before first check
+            periodSeconds: 5          # check every 5s
+      volumes:
+        # Connect the PVC we created to this pod
+        - name: mysql-storage
+          persistentVolumeClaim:
+            claimName: mysql-pvc
+        # Connect the ConfigMap (init.sql) to this pod
+        - name: init-sql
+          configMap:
+            name: mysql-init

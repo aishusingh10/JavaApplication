@@ -1,0 +1,17 @@
+# A Service gives MySQL a stable DNS name inside the cluster. 
+# Without it, other pods can't reach MySQL because pod IP addresses change on every restart.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-service
+  namespace: banking
+spec:
+  selector:
+    app: mysql    # routes traffic to pods with this label
+  ports:
+    - port: 3306
+      targetPort: 3306
+  # clusterIP: None makes this a "headless" service
+  # It gives a stable DNS name: mysql-service.banking.svc.cluster.local
+  # Other pods use this hostname to connect — not an IP address
+  clusterIP: None

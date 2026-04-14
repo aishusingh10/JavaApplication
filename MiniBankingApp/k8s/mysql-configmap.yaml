@@ -1,0 +1,20 @@
+# A ConfigMap stores non-sensitive config.
+# Here we use it to store the init.sql script.
+# MySQL automatically runs any .sql file placed in /docker-entrypoint-initdb.d/.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mysql-init
+  namespace: banking
+# The pipe | means multi-line string in YAML
+data:
+  init.sql: |
+    CREATE DATABASE IF NOT EXISTS BANK;
+    USE BANK;
+    CREATE TABLE IF NOT EXISTS customer (
+        ac_no     INT         NOT NULL AUTO_INCREMENT,
+        cname     VARCHAR(45) UNIQUE NOT NULL,
+        balance   INT         DEFAULT 1000,
+        pass_code INT         NOT NULL,
+        PRIMARY KEY (ac_no)
+    );

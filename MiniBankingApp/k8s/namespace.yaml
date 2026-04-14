@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  # A namespace is like a folder inside Kubernetes.
+  # It isolates our app's resources from everything else in the cluster.
+  # All our K8s resources will live under this namespace
+  # You'll see "-n banking" in every kubectl command
+  name: banking
